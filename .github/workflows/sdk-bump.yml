@@ -1,0 +1,73 @@
+name: sdk-bump
+
+on:
+  schedule:
+    # Daily 06:00 UTC. CLI follows the SDK closely (commander codegen
+    # mirrors the spec the SDK bundles), so we check often.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: install with latest @zoodata/sdk
+        run: |
+          # bump @zoodata/sdk to the latest tag on npm before installing.
+          # If we're already on the latest, this is a no-op.
+          pnpm add @zoodata/sdk@latest
+          pnpm install --frozen-lockfile
+
+      - name: regenerate commands
+        run: pnpm codegen
+
+      - name: check for diff
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: add changeset
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          mkdir -p .changeset
+          cat > .changeset/sdk-bump-$(date +%Y%m%d).md <<'EOF'
+          ---
+          "zoodata": minor
+          ---
+
+          chore(deps): bump @zoodata/sdk and regenerate CLI commands
+          EOF
+
+      - name: open PR if changed
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(deps): bump @zoodata/sdk and regenerate"
+          title: "chore(deps): bump @zoodata/sdk and regenerate"
+          body: |
+            Automated bump of the `@zoodata/sdk` dependency, with the CLI's
+            generated commands regenerated against the new bundled spec.
+
+            Review the diff in `src/generated/commands.ts` for new/changed
+            command surface before merging.
+          branch: sdk-bump/auto
+          delete-branch: true

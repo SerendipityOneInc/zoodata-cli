@@ -44,7 +44,7 @@ async function readBase(opts: ResolveBodyOptions): Promise<Record<string, unknow
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;
       if (code === "ENOENT") {
-        throw new Error(`--body: file not found: ${path}`);
+        throw new Error(`--body: file not found: ${path}`, { cause: err });
       }
       throw err;
     }
@@ -59,7 +59,7 @@ function parseJsonStrict(raw: string, source: string): Record<string, unknown> {
     parsed = JSON.parse(raw);
   } catch (err) {
     const reason = (err as Error).message;
-    throw new Error(`--body: invalid JSON from ${source}: ${reason}`);
+    throw new Error(`--body: invalid JSON from ${source}: ${reason}`, { cause: err });
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error(`--body: expected a JSON object from ${source}, got ${typeof parsed}`);
