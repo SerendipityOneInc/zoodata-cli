@@ -213,8 +213,8 @@ function renderLeafWithSubtree(
 function renderAction(ep: Endpoint, pad: string): string {
   const sdkExpr = callExprFor(ep);
   if (ep.pathParamName) {
-    const param = ep.pathParamName;
-    return `.action(async function (${camel(param)}: string, _opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const result = await ${sdkExpr}(${camel(param)});\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
+    const param = identifier(camel(ep.pathParamName));
+    return `.action(async function (${param}: string, _opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const result = await ${sdkExpr}(${param});\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
   }
   if (ep.hasRequestBody) {
     return `.action(async function (opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const body = await resolveBody({ bodyArg: opts.body });\n${pad}    const result = await (${sdkExpr} as (b: unknown) => Promise<unknown>)(body);\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
@@ -239,6 +239,14 @@ function callExprFor(ep: Endpoint): string {
 
 function unwrap(jsonString: string): string {
   return JSON.parse(jsonString) as string;
+}
+
+/** Reject anything that is not a plain JS identifier before it is spliced into generated code. */
+function identifier(s: string): string {
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(s)) {
+    throw new Error(`unsafe path parameter name for code generation: ${JSON.stringify(s)}`);
+  }
+  return s;
 }
 
 function camel(s: string): string {
