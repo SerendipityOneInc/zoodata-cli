@@ -51,7 +51,8 @@ describe("readConfig / writeConfig", () => {
     expect(got).toEqual(wrote);
   });
 
-  it("writeConfig sets the file mode to 0o600", async () => {
+  // Windows stat exposes read-only status, not POSIX owner and group bits.
+  it.skipIf(process.platform === "win32")("writeConfig sets the file mode to 0o600", async () => {
     await writeConfig(configPath, {
       activeProfile: "default",
       profiles: { default: { apiKey: "hms_secret" } },
