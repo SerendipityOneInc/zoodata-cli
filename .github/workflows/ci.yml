@@ -12,6 +12,9 @@ jobs:
   quality:
     name: ${{ matrix.os }} / node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: zoodata-cli
     strategy:
       fail-fast: false
       matrix:
@@ -23,7 +26,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          path: zoodata-cli
+          persist-credentials: false
+
+      # The CLI consumes the SDK via file:../zoodata-typescript.
+      - uses: actions/checkout@v4
+        with:
+          repository: SerendipityOneInc/zoodata-typescript
+          ref: 7b800c644b216254b41a87da97eb9cd5ae0078c6
+          path: zoodata-typescript
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
         with:
@@ -33,6 +45,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
+          cache-dependency-path: |
+            zoodata-cli/pnpm-lock.yaml
+            zoodata-typescript/pnpm-lock.yaml
+
+      - name: build sibling SDK
+        working-directory: zoodata-typescript
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: install
         run: pnpm install --frozen-lockfile
