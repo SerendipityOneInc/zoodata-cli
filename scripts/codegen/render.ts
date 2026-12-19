@@ -213,8 +213,7 @@ function renderLeafWithSubtree(
 function renderAction(ep: Endpoint, pad: string): string {
   const sdkExpr = callExprFor(ep);
   if (ep.pathParamName) {
-    const param = ep.pathParamName;
-    return `.action(async function (${camel(param)}: string, _opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const result = await ${sdkExpr}(${camel(param)});\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
+    return `.action(async function (pathValue: string, _opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const result = await ${sdkExpr}(pathValue);\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
   }
   if (ep.hasRequestBody) {
     return `.action(async function (opts, cmd) {\n${pad}    const client = await getClient();\n${pad}    const body = await resolveBody({ bodyArg: opts.body });\n${pad}    const result = await (${sdkExpr} as (b: unknown) => Promise<unknown>)(body);\n${pad}    write(result, getGlobalOpts(cmd as never));\n${pad}  })`;
@@ -239,10 +238,6 @@ function callExprFor(ep: Endpoint): string {
 
 function unwrap(jsonString: string): string {
   return JSON.parse(jsonString) as string;
-}
-
-function camel(s: string): string {
-  return s.replace(/_([a-z])/g, (_m, ch) => ch.toUpperCase());
 }
 
 function directoryDescription(key: string, _node: TreeNode): string {

@@ -321,9 +321,9 @@ export function registerCommands(
       program_webtools_crawl
         .command("status <job_id>")
         .description("Poll a crawl job's status. ``data[]`` contains already-scraped pages.")
-        .action(async function (jobId: string, _opts, cmd) {
+        .action(async function (pathValue: string, _opts, cmd) {
           const client = await getClient();
-          const result = await client.crawl.status(jobId);
+          const result = await client.crawl.status(pathValue);
           write(result, getGlobalOpts(cmd as never));
         });
     program
@@ -359,9 +359,9 @@ export function registerCommands(
     program_crawl
       .command("status <job_id>")
       .description("Poll a crawl job's status. ``data[]`` contains already-scraped pages.")
-      .action(async function (jobId: string, _opts, cmd) {
+      .action(async function (pathValue: string, _opts, cmd) {
         const client = await getClient();
-        const result = await client.crawl.status(jobId);
+        const result = await client.crawl.status(pathValue);
         write(result, getGlobalOpts(cmd as never));
       });  // alias: /openapi/v2/webtools/crawl/{job_id}
 }
